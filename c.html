@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Confirmare programare — Parodontal Clinic</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,system-ui,"Segoe UI",sans-serif;margin:0;padding:24px 18px;background:#f4f7fa;color:#0c3560;line-height:1.45}
+main{max-width:440px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:22px}
+#lang{border:1px solid #c3d0de;background:#fff;color:#0c3560;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer}
+.card{background:#fff;border:1px solid #d5dee8;border-radius:16px;padding:22px}
+#zi{font-size:20px;font-weight:600;margin-top:4px}
+#zi::first-letter{text-transform:uppercase}
+#ora{font-size:44px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+#msg{margin:16px 0 0;font-size:17px;font-weight:600}
+button.b{display:block;width:100%;font-family:inherit;font-size:19px;font-weight:600;line-height:1.2;padding:17px;border-radius:12px;margin-top:14px;cursor:pointer}
+#da{background:#15803d;border:2px solid #15803d;color:#fff}
+#nu{background:#fff;border:2px solid #b91c1c;color:#b91c1c}
+button:focus-visible{outline:3px solid #7db4ee;outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><span>Parodontal Clinic</span><button id="lang" type="button"></button></header>
+<div class="card">
+  <div id="prog" hidden><div id="intro"></div><div id="zi"></div><div id="ora"></div></div>
+  <p id="msg" role="status"></p>
+  <div id="bt" hidden><button class="b" id="da" type="button"></button><button class="b" id="nu" type="button"></button></div>
+</div>
+</main>
+<script>
+// Codul vine dupa # din link. Pagina afla doar ziua si ora; nu cere si nu arata nume.
+(function(){
+  var API='https://vqrsmevpdoivotypuoxi.supabase.co/rest/v1/rpc/',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxcnNtZXZwZG9pdm90eXB1b3hpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNTgyNTEsImV4cCI6MjA5MDczNDI1MX0.SJxwstIAR-duH5eSaDVsKuqPUX_nTGzSAN9pdElChuI';
+  var h=location.hash.slice(1),ru=/^r-/.test(h),tok=h.replace(/^r-/,''),S=null,busy=false,fail='';
+  var T={ro:{other:'Русский',intro:'Programarea dumneavoastră',da:'Vin',nu:'Nu pot veni',load:'Se încarcă...',ask:'Veți putea veni?',
+      sda:'Mulțumim, v-am notat că veniți. Vă așteptăm!',snu:'Am notat că nu puteți veni. Vă mulțumim că ne-ați anunțat.',
+      gresit:'Linkul nu este valabil. Vă rugăm să răspundeți la mesajul primit de la clinică.',expirat:'Ora acestei programări a trecut.',schimbat:'Programarea a fost modificată. Vă rugăm să contactați clinica pentru ora nouă.',
+      blocat:'Răspunsul a fost schimbat de prea multe ori. Vă rugăm să contactați clinica.',net:'Nu s-a putut trimite. Verificați internetul și încercați din nou.',again:'Încearcă din nou'},
+    ru:{other:'Română',intro:'Ваша запись',da:'Приду',nu:'Не смогу прийти',load:'Загрузка...',ask:'Сможете ли вы прийти?',
+      sda:'Спасибо, мы отметили, что вы придёте. Ждём вас!',snu:'Мы отметили, что вы не сможете прийти. Спасибо, что предупредили.',
+      gresit:'Ссылка недействительна. Пожалуйста, ответьте на сообщение от клиники.',expirat:'Время этой записи уже прошло.',schimbat:'Запись была изменена. Пожалуйста, свяжитесь с клиникой, чтобы узнать новое время.',
+      blocat:'Ответ менялся слишком много раз. Пожалуйста, свяжитесь с клиникой.',net:'Не удалось отправить. Проверьте интернет и попробуйте ещё раз.',again:'Попробовать снова'}};
+  var $=function(i){return document.getElementById(i);};
+  function draw(){
+    var t=ru?T.ru:T.ro,loc=ru?'ru-RU':'ro-RO',ok=S&&S.stare==='ok';
+    document.documentElement.lang=ru?'ru':'ro';$('lang').textContent=t.other;$('prog').hidden=!ok;$('bt').hidden=!ok&&!fail;
+    if(ok){var d=new Date(S.ora),z='Europe/Chisinau';$('intro').textContent=t.intro;$('zi').textContent=d.toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long',timeZone:z});$('ora').textContent=d.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:z});}
+    $('msg').textContent=fail?t.net:!S?t.load:!ok?(t[S.stare]||t.gresit):S.blocat?t.blocat:S.raspuns==='da'?t.sda:S.raspuns==='nu'?t.snu:t.ask;
+    $('msg').style.color=fail||S&&(S.blocat||!ok)?'#b91c1c':ok&&S.raspuns==='da'?'#15803d':'';
+    $('da').textContent=ok?t.da:t.again;$('nu').textContent=t.nu;
+    $('da').hidden=!!(ok&&(S.raspuns==='da'||S.blocat));$('nu').hidden=!ok||S.raspuns==='nu'||!!S.blocat;
+    $('da').disabled=$('nu').disabled=busy;
+  }
+  function call(f,b){
+    if(busy) return;busy=true;fail='';draw();
+    fetch(API+f,{method:'POST',headers:{'content-type':'application/json',apikey:KEY,authorization:'Bearer '+KEY},body:JSON.stringify(b)})
+      .then(function(r){if(!r.ok) throw 0;return r.json();}).then(function(r){S=r;}).catch(function(){fail='1';}).then(function(){busy=false;draw();});
+  }
+  $('lang').onclick=function(){ru=!ru;draw();};
+  $('da').onclick=function(){S?call('confirm_set',{p_token:tok,p_answer:'da'}):call('confirm_get',{p_token:tok});};
+  $('nu').onclick=function(){call('confirm_set',{p_token:tok,p_answer:'nu'});};
+  if(!/^[A-Za-z0-9]{16}$/.test(tok)){S={stare:'gresit'};draw();}else call('confirm_get',{p_token:tok});
+})();
+</script>
+</body>
+</html>
