@@ -12,24 +12,38 @@ main{max-width:480px;margin:0 auto}
 #nr{font-size:22px;font-weight:700;margin:8px 0 16px}
 #txt{white-space:pre-line;background:#fff;border:1px solid #d5dee8;border-radius:12px;padding:16px;line-height:1.45}
 #go{display:block;text-align:center;background:#0c3560;color:#fff;text-decoration:none;font-size:19px;font-weight:600;padding:17px;border-radius:12px;margin:18px 0}
+#st{font-size:14px;color:#52647a}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<div id="ok" hidden><div>SMS către</div><div id="nr"></div><a id="go">Deschide Mesaje</a><div id="txt"></div></div>
+<div id="ok" hidden><div id="cap">SMS către</div><div id="nr"></div><a id="go">Deschide Mesaje</a><div id="txt"></div><p id="st" role="status"></p></div>
 <p id="bad" hidden>Link incomplet. Deschideți din nou butonul din Telegram.</p>
 </main>
 <script>
-// Numarul si textul vin dupa # din link: nu ajung la server si nu se salveaza.
+// Numarul si textul vin dupa # din link: nu ajung la server si nu se salveaza. La server pleaca doar codul mesajului, ca sa fie sters din grup.
 (function(){
-  var q=new URLSearchParams(location.hash.slice(1)),p='+'+(q.get('p')||'').replace(/\D/g,''),t=(q.get('t')||'').slice(0,1000);
+  var API='https://vqrsmevpdoivotypuoxi.supabase.co/rest/v1/rpc/',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZxcnNtZXZwZG9pdm90eXB1b3hpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNTgyNTEsImV4cCI6MjA5MDczNDI1MX0.SJxwstIAR-duH5eSaDVsKuqPUX_nTGzSAN9pdElChuI';
+  var q=new URLSearchParams(location.hash.slice(1)),p='+'+(q.get('p')||'').replace(/\D/g,''),t=(q.get('t')||'').slice(0,1000),k=q.get('k')||'',wa=q.get('w')==='1',gata=!/^[A-Za-z0-9]{16}$/.test(k),merge=false,n=0;
+  function anunta(){ // se poate repeta fara grija
+    if(gata||merge||n>=6) return Promise.resolve();merge=true;n++;
+    return fetch(API+'tg_pressed',{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:KEY,authorization:'Bearer '+KEY},body:JSON.stringify({p_token:k})})
+      .then(function(r){if(!r.ok) throw 0;return r.json();}).then(function(x){gata=true;document.getElementById('st').textContent=x?'Mesajul se șterge din grupul Telegram. Dacă nu l-ați trimis, îl puteți trimite de aici.':'';})
+      .catch(function(){setTimeout(anunta,2000);}).then(function(){merge=false;});
+  }
   if(!/^\+[1-9]\d{8,14}$/.test(p)||!t){document.getElementById('bad').hidden=false;return;}
   var ios=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
-  var link='sms:'+p+(ios?'&':'?')+'body='+encodeURIComponent(t);
+  var link=wa?'https://wa.me/'+p.slice(1)+'?text='+encodeURIComponent(t):'sms:'+p+(ios?'&':'?')+'body='+encodeURIComponent(t);
+  if(wa){document.getElementById('cap').textContent='WhatsApp către';document.getElementById('go').textContent='Deschide WhatsApp';document.getElementById('go').target='_blank';document.getElementById('go').rel='noopener';document.title='Trimite pe WhatsApp — Parodontal Clinic';}
   document.getElementById('nr').textContent=p;document.getElementById('txt').textContent=t;
   document.getElementById('go').href=link;document.getElementById('ok').hidden=false;
-  setTimeout(function(){location.href=link;},300);
+  document.getElementById('go').addEventListener('click',anunta);
+  if(wa) return; // WhatsApp se deschide sigur doar la apasare
+  // intai se anunta apasarea (cel mult 1,2 secunde), apoi se deschide Mesaje
+  var dus=false,du=function(){if(!dus){dus=true;location.href=link;}};
+  anunta().then(function(){setTimeout(du,gata?100:0);});setTimeout(du,k?1200:300);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden) anunta();});
 })();
 </script>
 </body>
